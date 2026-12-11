@@ -179,6 +179,7 @@
     @font-face {
         font-family: font-fam;
         src: url(../module/img/din-regular.ttf);
+        font-display: swap;
     }
     /* -------------------- */
     

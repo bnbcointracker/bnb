@@ -41,8 +41,8 @@ class Token extends HTMLElement{
                                         </div>
                                         <!-- price and rate container -->
                                         <div class="token-price-rate-wrap">
-                                            <div id="token-ccc-price-txt" class="token-price-txt page-refresh">$${ CryptoLocalData[TokenPage].price_comma }</div>
-                                            <div id="token-ccc-rate-txt" class="token-rate-txt page-refresh">${ CryptoLocalData[TokenPage].query }%</div>
+                                            <div id="token-ccc-price-txt" class="token-price-txt page-refresh">$${ CryptoLocalData[TokenPage].price_comma.slice(-1)[0] || '0.00' }</div>
+                                            <div id="token-ccc-rate-txt" class="token-rate-txt page-refresh">${ CryptoLocalData[TokenPage].query.slice(-1)[0] || '0' }%</div>
                                         </div>
                                     </div>
                                     

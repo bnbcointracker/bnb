@@ -413,52 +413,7 @@ function ToggleDisplay(element) {
         openToggle(empId);
     }
 
-    let hmepgDisplay = ``;
-    for (let i = 0; i < hmepgDisplayToggle.length; i++) {
-        let tIndex = hmepgDisplayToggle[i];
-        let token = CryptoLocalData[tIndex];
-        if (!token) continue;
-
-        let tokenPrice = token.price_comma.length ? token.price_comma.slice(-1)[0] : "0.00";
-        let tokenQuery = token.query.length ? token.query.slice(-1)[0] : "0";
-
-        hmepgDisplay += `
-            <!-- Token container -->
-            <div class="token-main-wrap" onclick="hmepgchangeIndex(this)" data-hmepage-id="${tIndex}">
-                <!-- Token image container -->
-                <div class="hmepg-token-img-wrap">
-                    <img src="svg/token/${token.img}.svg" class="img-fluid">
-                </div>
-                
-                <!-- Token container -->
-                <div class="hmepg-sub-token-left-wrap cursor">
-                    <div class="hmepg-main-token-con hmepg-main-token-con-pad">
-                        <!-- Left container -->
-                        <div class="hmepg-sub-token-left-con">
-                            <span class="hmepg-token-name line-height one-line">${token.name}</span>
-                            <span class="line-height">
-                                <span class="hmepg-token-price">$${tokenPrice}</span>
-                                <span class="hmepg-token-percent">${tokenQuery}%</span>
-                            </span>
-                        </div>
-                        <!-- Right container-->
-                        <div class="hmepg-sub-token-right-con one-line">
-                        ${token.balance} ${token.symbol}
-                        </div>
-                    </div>
-                    
-                    <!-- Token line -->
-                    <div class="hmepg-sub-token-line"></div>
-                </div>
-            </div>
-        `;
-    }
-
-    var loopScriptEl = document.querySelector("hmepgloopscript");
-    if (loopScriptEl) {
-        loopScriptEl.innerHTML = hmepgDisplay;
-    }
-
+    renderTokenListView();
     hmepgImg();
 }
 
@@ -750,43 +705,125 @@ function resDown() {
     if (elDown) elDown.style.background = "#f3ba2f39";
 }
 
-// -------------------- SINGLE BATCH FETCH (OPTIMIZED FOR COINGECKO) -------------------- 
+// -------------------- SINGLE BATCH FETCH (OPTIMIZED FOR COINGECKO) --------------------
+// All CoinGecko traffic now goes through CoinGeckoClient (js/components/coingecko.js):
+// timeout, retries with backoff, rate-limit spacing, localStorage caching and a
+// stale-cache fallback, so prices resolve on every load even when the API hiccups.
 
 // Extract unique coin IDs from array to prevent duplicate API fetches
-const allCoinIds = [...new Set(CryptoLocalData.map(item => item.cg_id))].join(',');
+const allCoinIds = [...new Set(CryptoLocalData.map(item => item.cg_id))];
 
-// Single request fetches market data for ALL coins at once
-fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${allCoinIds}`)
-    .then(response => {
-        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
-        return response.json();
-    })
-    .then(data => {
-        if (!Array.isArray(data)) return;
+function renderTokenListView() {
+    if (!hmepgDisplayToggle.length) return;
 
-        // Map retrieved data back to CryptoLocalData array
-        CryptoLocalData.forEach(item => {
-            const coin = data.find(c => c.id === item.cg_id);
-            if (coin) {
-                item.price_comma.push(Number((coin.current_price || 0).toFixed(2)).toLocaleString());
-                item.price.push((coin.current_price || 0).toFixed(2));
-                item.query_change.push(Number((coin.price_change_24h || 0).toFixed(2)).toLocaleString());
-                item.query.push(Number((coin.price_change_percentage_24h || 0).toFixed(2)).toLocaleString());
+    let hmepgDisplay = ``;
+    for (let i = 0; i < hmepgDisplayToggle.length; i++) {
+        let tIndex = hmepgDisplayToggle[i];
+        let token = CryptoLocalData[tIndex];
+        if (!token) continue;
 
-                item.cap.push(Number((coin.high_24h || 0).toFixed(2)).toLocaleString());
-                item.market.push(Number((coin.market_cap || 0).toFixed(2)).toLocaleString());
-                item.volume.push(Number((coin.total_volume || 0).toFixed(2)).toLocaleString());
-                item.market_change.push(Number((coin.total_volume || 0).toFixed(2)).toLocaleString()); 
-                item.market_change_percent.push(Number((coin.low_24h || 0).toFixed(2)).toLocaleString());
+        let tokenPrice = token.price_comma.length ? token.price_comma.slice(-1)[0] : "0.00";
+        let tokenQuery = token.query.length ? token.query.slice(-1)[0] : "0";
 
-                item.total_supply.push(Number((coin.total_supply || 0).toFixed(2)).toLocaleString());
-                item.circle_supply.push(Number((coin.circulating_supply || 0).toFixed(2)).toLocaleString());
-            } else {
-                console.warn(`CoinGecko data not found for ID: ${item.cg_id}`);
-            }
+        hmepgDisplay += `
+            <!-- Token container -->
+            <div class="token-main-wrap" onclick="hmepgchangeIndex(this)" data-hmepage-id="${tIndex}">
+                <!-- Token image container -->
+                <div class="hmepg-token-img-wrap">
+                    <img src="svg/token/${token.img}.svg" class="img-fluid">
+                </div>
+
+                <!-- Token container -->
+                <div class="hmepg-sub-token-left-wrap cursor">
+                    <div class="hmepg-main-token-con hmepg-main-token-con-pad">
+                        <!-- Left container -->
+                        <div class="hmepg-sub-token-left-con">
+                            <span class="hmepg-token-name line-height one-line">${token.name}</span>
+                            <span class="line-height">
+                                <span class="hmepg-token-price">$${tokenPrice}</span>
+                                <span class="hmepg-token-percent">${tokenQuery}%</span>
+                            </span>
+                        </div>
+                        <!-- Right container-->
+                        <div class="hmepg-sub-token-right-con one-line">
+                        ${token.balance} ${token.symbol}
+                        </div>
+                    </div>
+
+                    <!-- Token line -->
+                    <div class="hmepg-sub-token-line"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    var loopScriptEl = document.querySelector("hmepgloopscript");
+    if (loopScriptEl) loopScriptEl.innerHTML = hmepgDisplay;
+}
+
+// Called whenever fresh market data lands, so already-rendered views update too.
+function refreshCryptoViews() {
+    renderTokenListView();
+    tokenmainChanger();
+    displayGraphIndex();
+    if (typeof loadAllChartsOnce === "function") loadAllChartsOnce();
+}
+
+function applyMarketData(data) {
+    if (!Array.isArray(data) || !data.length) return false;
+
+    // Map retrieved data back to CryptoLocalData array
+    CryptoLocalData.forEach(item => {
+        const coin = data.find(c => c.id === item.cg_id);
+        if (coin) {
+            item.price_comma.push(Number((coin.current_price || 0).toFixed(2)).toLocaleString());
+            item.price.push((coin.current_price || 0).toFixed(2));
+            item.query_change.push(Number((coin.price_change_24h || 0).toFixed(2)).toLocaleString());
+            item.query.push(Number((coin.price_change_percentage_24h || 0).toFixed(2)).toLocaleString());
+
+            item.cap.push(Number((coin.high_24h || 0).toFixed(2)).toLocaleString());
+            item.market.push(Number((coin.market_cap || 0).toFixed(2)).toLocaleString());
+            item.volume.push(Number((coin.total_volume || 0).toFixed(2)).toLocaleString());
+            item.market_change.push(Number((coin.total_volume || 0).toFixed(2)).toLocaleString());
+            item.market_change_percent.push(Number((coin.low_24h || 0).toFixed(2)).toLocaleString());
+
+            item.total_supply.push(Number((coin.total_supply || 0).toFixed(2)).toLocaleString());
+            item.circle_supply.push(Number((coin.circulating_supply || 0).toFixed(2)).toLocaleString());
+
+            // 7-day hourly sparkline from the same batched request; the market page
+            // draws every token chart from this, so no per-coin chart calls are needed.
+            item.spark = (coin.sparkline_in_7d && Array.isArray(coin.sparkline_in_7d.price))
+                ? coin.sparkline_in_7d.price
+                : (item.spark || []);
+        } else {
+            console.warn(`CoinGecko data not found for ID: ${item.cg_id}`);
+        }
+    });
+
+    // Keep only the latest snapshot so arrays cannot grow without bound.
+    CryptoLocalData.forEach(item => {
+        const fields = ["price_comma", "price", "query_change", "query", "cap", "market",
+            "volume", "market_change", "market_change_percent", "total_supply", "circle_supply"];
+        fields.forEach(field => {
+            if (Array.isArray(item[field]) && item[field].length > 3) item[field] = item[field].slice(-3);
         });
-    })
-    .catch(err => console.error("CoinGecko Fetch Error:", err));
+    });
+
+    refreshCryptoViews();
+    return true;
+}
+
+// Single request fetches market data for ALL coins at once (served from cache
+// when fresh, retried with backoff when CoinGecko rate-limits or times out).
+function loadMarketData() {
+    if (typeof CoinGeckoClient === "undefined") return;
+    CoinGeckoClient.markets(allCoinIds, true)
+        .then(applyMarketData)
+        .catch(err => console.error("CoinGecko Fetch Error:", err));
+}
+
+loadMarketData();
+setInterval(loadMarketData, 120000);
 
 // -------------------- GRAPH & MARKET INFO DISPLAY --------------------         
 function displayGraphIndex() {

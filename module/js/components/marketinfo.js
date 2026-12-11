@@ -32,8 +32,8 @@ class MarketInfo extends HTMLElement {
                         <div class="container">
                             <div class="market-head" id="market-info-head">
                                 <p class="market-token-name line-height-zero">${CryptoLocalData[TokenPage].name}</p>
-                                <div class="market-token-price">$${CryptoLocalData[TokenPage].price.slice(-1)[0]}</div>
-                                <p class="market-query line-height">$${CryptoLocalData[TokenPage].query_change.slice(-1)[0]} <span style="padding-left: 1.5em">${CryptoLocalData[TokenPage].query.slice(-1)[0]}%</span></p>
+                                <div class="market-token-price">$${CryptoLocalData[TokenPage].price.slice(-1)[0] || '0.00'}</div>
+                                <p class="market-query line-height">$${CryptoLocalData[TokenPage].query_change.slice(-1)[0] || '0.00'} <span style="padding-left: 1.5em">${CryptoLocalData[TokenPage].query.slice(-1)[0] || '0'}%</span></p>
                             </div>
                         </div>
 
@@ -132,7 +132,7 @@ class MarketInfo extends HTMLElement {
                                             <span class="hmepg-token-name settings-token-name one-line">Market Cap</span>
                                         </div>
                                         <div class="market-sub-token-right-con one-line" id="market-sub-token-market">
-                                            $${CryptoLocalData[TokenPage].market.slice(-1)[0]} 
+                                            $${CryptoLocalData[TokenPage].market.slice(-1)[0] || '0'} 
                                         </div>
                                     </div>			
                                     <div class="hmepg-sub-token-line"></div>				
@@ -152,7 +152,7 @@ class MarketInfo extends HTMLElement {
                                             <span class="hmepg-token-name settings-token-name one-line">Volume (24 Hrs)</span>
                                         </div>
                                         <div class="market-sub-token-right-con one-line" id="market-sub-token-volume">
-                                            ${CryptoLocalData[TokenPage].volume.slice(-1)[0]} ${CryptoLocalData[TokenPage].symbol}
+                                            ${CryptoLocalData[TokenPage].volume.slice(-1)[0] || '0'} ${CryptoLocalData[TokenPage].symbol}
                                         </div>
                                     </div>			
                                     <div class="hmepg-sub-token-line"></div>				
@@ -172,7 +172,7 @@ class MarketInfo extends HTMLElement {
                                             <span class="hmepg-token-name settings-token-name one-line">Total Top-Tier Volume (24 Hrs)</span>
                                         </div>
                                         <div class="market-sub-token-right-con one-line" id="market-sub-token-market-change">
-                                            ${CryptoLocalData[TokenPage].market_change.slice(-1)[0]} ${CryptoLocalData[TokenPage].symbol}
+                                            ${CryptoLocalData[TokenPage].market_change.slice(-1)[0] || '0'} ${CryptoLocalData[TokenPage].symbol}
                                         </div>
                                     </div>			
                                     <div class="hmepg-sub-token-line"></div>				
@@ -192,7 +192,7 @@ class MarketInfo extends HTMLElement {
                                             <span class="hmepg-token-name settings-token-name one-line">Supply</span>
                                         </div>
                                         <div class="market-sub-token-right-con one-line" id="market-sub-token-total-supply">
-                                            ${CryptoLocalData[TokenPage].total_supply.slice(-1)[0]} ${CryptoLocalData[TokenPage].symbol}
+                                            ${CryptoLocalData[TokenPage].total_supply.slice(-1)[0] || '0'} ${CryptoLocalData[TokenPage].symbol}
                                         </div>
                                     </div>			
                                     <div class="hmepg-sub-token-line"></div>				
@@ -212,7 +212,7 @@ class MarketInfo extends HTMLElement {
                                             <span class="hmepg-token-name settings-token-name one-line">Circulating Supply</span>
                                         </div>
                                         <div class="market-sub-token-right-con one-line pricy" id="market-sub-token-circle-supply">
-                                            ${CryptoLocalData[TokenPage].circle_supply.slice(-1)[0]} ${CryptoLocalData[TokenPage].symbol}
+                                            ${CryptoLocalData[TokenPage].circle_supply.slice(-1)[0] || '0'} ${CryptoLocalData[TokenPage].symbol}
                                         </div>
                                     </div>			
                                     <div class="hmepg-sub-token-line"></div>				
@@ -232,7 +232,7 @@ class MarketInfo extends HTMLElement {
                                             <span class="hmepg-token-name settings-token-name one-line">TICK HIGH (24 HRS)</span>
                                         </div>
                                         <div class="market-sub-token-right-con one-line" id="market-sub-token-cap">
-                                            $${CryptoLocalData[TokenPage].cap.slice(-1)[0]}
+                                            $${CryptoLocalData[TokenPage].cap.slice(-1)[0] || '0'}
                                         </div>
                                     </div>			
                                     <div class="hmepg-sub-token-line"></div>				
@@ -252,7 +252,7 @@ class MarketInfo extends HTMLElement {
                                             <span class="hmepg-token-name settings-token-name one-line">TICK LOW (24 Hrs)</span>
                                         </div>
                                         <div class="market-sub-token-right-con one-line pricy" id="market-sub-market-change-percent">
-                                            $${CryptoLocalData[TokenPage].market_change_percent.slice(-1)[0]}
+                                            $${CryptoLocalData[TokenPage].market_change_percent.slice(-1)[0] || '0'}
                                         </div>
                                     </div>			
                                     <div class="hmepg-sub-token-line"></div>				
@@ -285,14 +285,32 @@ function checkStatus(response) {
 
 // 1. One reusable function replaces your 13 identical drawing functions
 async function fetchAndDrawChart(chartId, index, tooltipBg) {
+    if (chartsDrawn[chartId]) return;
     try {
-        const response = await fetch(CryptoLocalData[index].graph);
-        const json = await response.json();
-        const data = json.prices;
+        const token = CryptoLocalData[index];
+        let data = null;
+
+        if (Array.isArray(token.spark) && token.spark.length > 1) {
+            // Hourly sparkline points from the single batched markets request:
+            // charts render with zero extra CoinGecko calls.
+            const step = 3600000;
+            const end = Date.now();
+            data = token.spark.map((price, i) => [end - (token.spark.length - 1 - i) * step, price]);
+        } else if (!(CoinGeckoClient.inRateLimitCooldown && CoinGeckoClient.inRateLimitCooldown())) {
+            // Fallback path for a token missing its sparkline, skipped entirely
+            // while CoinGecko is rate-limiting us.
+            const json = await CoinGeckoClient.marketChart(token.cg_id);
+            data = json && Array.isArray(json.prices) ? json.prices : null;
+        }
+
+        if (!data || !data.length) throw new Error(`No chart data for ${token.symbol}`);
+
         const times = data.map(item => new Date(item[0]).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
         const prices = data.map(item => item[1]);
 
-        let ctx = document.getElementById(chartId).getContext('2d');
+        let canvasEl = document.getElementById(chartId);
+        if (!canvasEl) return;
+        let ctx = canvasEl.getContext('2d');
         let gradient = ctx.createLinearGradient(0, 0, 0, 500);
 
         // Replicates your exact original gradient opacities based on the token index
@@ -305,6 +323,7 @@ async function fetchAndDrawChart(chartId, index, tooltipBg) {
         Chart.defaults.global.defaultFontFamily = 'Red Hat Text';
         Chart.defaults.global.defaultFontSize = 12;
 
+        chartsDrawn[chartId] = true;
         return new Chart(ctx, {
             type: 'line',
             data: {
@@ -349,9 +368,20 @@ async function fetchAndDrawChart(chartId, index, tooltipBg) {
 }
 
 
-// 2. ONE function call to initialize everything simultaneously
+// 2. ONE idempotent initializer: waits for the batched sparkline data, then
+//    draws every chart. Safe to call repeatedly; each chart draws only once.
+var chartsDrawn = {};
+
 async function loadAllChartsOnce() {
-    // Promise.all fires all 13 requests concurrently in a single operation
+    // Wait briefly for the batched markets call (and its sparklines) to land,
+    // so charts come from the single cached request instead of per-coin calls.
+    for (var waited = 0; waited < 24000; waited += 600) {
+        var hasSpark = CryptoLocalData.some(item => Array.isArray(item.spark) && item.spark.length > 1);
+        if (hasSpark) break;
+        await new Promise(resolve => setTimeout(resolve, 600));
+    }
+
+    // Promise.all fires all remaining charts in a single pass
     await Promise.all([
         fetchAndDrawChart('btcChart',   0, '#F8F7FA'),
         fetchAndDrawChart('ethChart',   1, '#F8F7FA'),
@@ -369,5 +399,5 @@ async function loadAllChartsOnce() {
     ]);
 }
 
-// 3. Execute
+// 3. Execute (also re-invoked by crypto.js whenever fresh market data lands)
 loadAllChartsOnce();

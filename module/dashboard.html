@@ -7,6 +7,8 @@
         <meta name="mobile-web-app-capable" content="yes">
 
         <!-- Css stylesheet links below -->
+        <!-- Preload the app font so text does not wait on a slow first paint -->
+        <link rel="preload" href="img/din-regular.ttf" as="font" type="font/ttf" crossorigin>
         <!-- Bootstrap link -->
         <link rel="stylesheet" href="css/bootstrap.css">
         <!-- External stylesheet -->
@@ -621,7 +623,8 @@
     <script src="js/bootstrap.js"></script>
     <script src="js/structure.js"></script>
     <script src="js/responsive.js"></script>
-    <script src="js/components/crypto.js"></script>
+    <script src="js/components/coingecko.js"></script>
+        <script src="js/components/crypto.js"></script>
 
     <!-- -------------------- FIRST SECTION -------------------- -->
     <!-- Hamburger page -->

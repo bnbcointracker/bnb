@@ -2110,9 +2110,9 @@ function intervalTiming() {
                 //
                 const messageContainer = document.getElementById("message-conversation-container");
                 if (messageContainer) {
-                    console.log('[Debug] Updating message container with new content');
+                    if (window.__BNB_DEBUG) console.log('[Debug] Updating message container with new content');
                     messageContainer.innerHTML = chatPrint;
-                } else {
+                } else if (window.__BNB_DEBUG) {
                     console.error('[Debug] Message container not found when trying to update content');
                 }
             })

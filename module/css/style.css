@@ -253,6 +253,7 @@
     @font-face {
         font-family: font-fam;
         src: url(../img/din-regular.ttf);
+        font-display: swap;
     }
     .dashboard-stagnant-container {
         overflow-x: hidden;
